@@ -1,3 +1,5 @@
+// menyimpan session user kedalam browser
+
 const KEY = 'user';
 
 export function saveSession(user) {

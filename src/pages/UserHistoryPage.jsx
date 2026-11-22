@@ -7,8 +7,11 @@ import HistoryChart from "../components/HistoryChart.jsx";
 import {CF_LEVELS, toPercent} from "../utils/CalculateCF.js";
 
 const UserHistoryPage = () => {
+
+    // mengambil session user
     const user = getUser();
 
+    // membuat format tanggal agar mudah dibaca
     const formatDate = (timestamp) =>
         new Date(timestamp).toLocaleString("id-ID", {
             dateStyle: "medium",
@@ -21,13 +24,15 @@ const UserHistoryPage = () => {
     const levelLabel = (value) =>
         CF_LEVELS.find((level) => Number(level.value) === value)?.label ?? value;
 
-
+    // mengambil data dari database agar digunakan di dalam website
     const history = useLiveQuery(async () => {
         if (!user) return [];
         const rows = await db.diagnoses.where("userId").equals(user.id).toArray();
         return rows.sort((a, b) => b.createdAt - a.createdAt);
     }, [user?.id]);
 
+
+    // menghapus diagnosis berdasarkan id yang diterima function
     const handleDelete = async (id) => {
         if (window.confirm("Hapus riwayat diagnosis ini?")) {
             await db.diagnoses.delete(id);
@@ -62,7 +67,7 @@ const UserHistoryPage = () => {
                             <h2 className="font-medium ml-5 mb-5">Grafik hasil diagnosis</h2>
 
                             <HistoryChart history={history} />
-                        </div>
+                        </div>(a, b) => b.cfUser * b.cfExpert - a.cfUser * a.cfExpert)
 
 
                         {history.map((item) => (

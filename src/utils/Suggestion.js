@@ -1,6 +1,9 @@
+// menagmbil suggestion berdasarkan gejala user
+
+// minimal cf pada setiap gejala (jika ingin memunculkan suggest)
 export const MIN_CF = 0.4;
 
-
+// maximal suggest yang ditampilkan
 export const MAX_TIPS = 3;
 
 export const SUGGESTIONS = {
@@ -14,7 +17,7 @@ export const SUGGESTIONS = {
     D08: "Konsultasikan hasil EKG istirahatmu ke dokter.",
 };
 
-
+// mengambil input user dan memfilter untuk mencari gejala mana yang paling besar cfnya
 export function getSuggestion(inputs) {
     return   inputs
         .filter((item) => item.cfUser >= MIN_CF && SUGGESTIONS[item.code])
