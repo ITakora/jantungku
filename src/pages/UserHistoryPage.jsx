@@ -67,7 +67,7 @@ const UserHistoryPage = () => {
                             <h2 className="font-medium ml-5 mb-5">Grafik hasil diagnosis</h2>
 
                             <HistoryChart history={history} />
-                        </div>(a, b) => b.cfUser * b.cfExpert - a.cfUser * a.cfExpert)
+                        </div>
 
 
                         {history.map((item) => (
