@@ -76,7 +76,7 @@ const DiagnosisInput = () => {
                             <p className="text-4xl font-bold text-[#1F6B5C] mt-1 ml-5">
                                 {toPercent(Math.abs(Number(result)))}%
                             </p>
-                            <p className="text-gray-700 ml-5">{result >= 0 ? "Terdiagnosis penyakit jantung" : "Tidak terdiagnosis penyakit jantung"}</p>
+                            <p className="text-gray-700 ml-5">{result >= 0 ? "Jantung Abnormal" : "Jantung Normal"}</p>
 
                             <div className="h-2 bg-gray-200 rounded-full mt-4 mx-5 overflow-hidden">
                                 <div
