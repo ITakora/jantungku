@@ -15,20 +15,20 @@ const badgeClass = (name) =>
 const SymptomsInput = () => {
 
     const symptoms = useLiveQuery(() => db.symptoms.orderBy("code").toArray());
-    const categories = useLiveQuery(() => db.categories.toArray());
+    const types = useLiveQuery(() => db.types.toArray());
 
     const [form, setForm] = useState(emptyForm);
     const [editingCode, setEditingCode] = useState(null);
     const [error, setError] = useState("");
 
-    const [categoryName, setCategoryName] = useState("");
-    const [categoryError, setCategoryError] = useState("");
+    const [typeName, setCTypeName] = useState("");
+    const [typeError, setTypeError] = useState("");
 
-    if (!symptoms || !categories) {
+    if (!symptoms || !types) {
         return <p className="px-4 pt-24 text-gray-500">Memuat data...</p>;
     }
 
-    const categoryById = Object.fromEntries(categories.map((c) => [c.id, c.name]));
+    const typeById = Object.fromEntries(types.map((c) => [c.id, c.name]));
 
 
 
@@ -48,7 +48,7 @@ const SymptomsInput = () => {
         setForm({
             code: symptom.code,
             name: symptom.name,
-            categoryId: String(symptom.categoryId ?? ""),
+            typeId: String(symptom.typeId ?? ""),
             cfExpert: String(symptom.cfExpert),
         });
         setError("");
@@ -61,14 +61,14 @@ const SymptomsInput = () => {
 
         const code = form.code.trim().toUpperCase();
         const name = form.name.trim();
-        const categoryId = Number(form.categoryId);
+        const typeId = Number(form.typeId);
         const cfExpert = parseFloat(form.cfExpert);
 
         if (!code || !name) {
             setError("Code dan nama wajib diisi");
             return;
         }
-        if (!form.categoryId || !categoryById[categoryId]) {
+        if (!form.typeId || !typeById[typeId]) {
             setError("Pilih kategori");
             return;
         }
@@ -79,14 +79,14 @@ const SymptomsInput = () => {
 
         try {
             if (editingCode) {
-                await db.symptoms.update(editingCode, { name, cfExpert, categoryId });
+                await db.symptoms.update(editingCode, { name, cfExpert, typeId });
             } else {
                 const exists = await db.symptoms.get(code);
                 if (exists) {
                     setError(`Code ${code} sudah ada`);
                     return;
                 }
-                await db.symptoms.add({ code, name, cfExpert, categoryId });
+                await db.symptoms.add({ code, name, cfExpert, typeId });
             }
             resetForm();
         } catch (err) {
@@ -99,24 +99,24 @@ const SymptomsInput = () => {
 
     const handleAddCategory = async (e) => {
         e.preventDefault();
-        setCategoryError("");
+        setTypeError("");
 
-        const name = categoryName.trim();
+        const name = typeName.trim();
         if (!name) {
-            setCategoryError("Nama kategori wajib diisi");
+            setTypeError("Nama TIpe wajib diisi");
             return;
         }
-        if (categories.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
-            setCategoryError(`Kategori ${name} sudah ada`);
+        if (types.some((c) => c.name.toLowerCase() === name.toLowerCase())) {
+            setTypeError(`Tipe ${name} sudah ada`);
             return;
         }
 
         try {
-            await db.categories.add({ name });
-            setCategoryName("");
+            await db.types.add({ name });
+            setCTypeName("");
         } catch (err) {
             console.error("Add category failed:", err);
-            setCategoryError("Gagal menambah kategori.");
+            setTypeError("Gagal menambah kategori.");
         }
     };
 
@@ -128,9 +128,9 @@ const SymptomsInput = () => {
                 <div className="max-w-9xl mx-auto space-y-6">
 
                     <div className="bg-white shadow-md rounded-xl p-6">
-                        <h2 className="text-xl font-bold text-gray-800">Kategori</h2>
+                        <h2 className="text-xl font-bold text-gray-800">Tipe</h2>
                         <p className="text-sm text-gray-500 mt-1 mb-4">
-                            Kategori menunjukkan arah sebuah gejala, misalnya Normal atau Abnormal.
+                            Tipe menunjukkan arah sebuah gejala, misalnya Normal atau Abnormal.
                             Pilih salah satunya saat menambah gejala.
                         </p>
 
@@ -138,8 +138,8 @@ const SymptomsInput = () => {
                             <input
                                 type="text"
                                 name="categoryName"
-                                value={categoryName}
-                                onChange={(e) => setCategoryName(e.target.value)}
+                                value={typeName}
+                                onChange={(e) => setCTypeName(e.target.value)}
                                 placeholder="Nama kategori"
                                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F6B5C] disabled:bg-gray-100"
                             />
@@ -151,8 +151,8 @@ const SymptomsInput = () => {
                             </button>
                         </form>
 
-                        {categoryError && (
-                            <p className="text-sm text-red-600 mt-3">{categoryError}</p>
+                        {typeError && (
+                            <p className="text-sm text-red-600 mt-3">{typeError}</p>
                         )}
 
 
@@ -198,7 +198,7 @@ const SymptomsInput = () => {
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    Kategori
+                                    Tipe
                                 </label>
                                 <select
                                     name="categoryId"
@@ -206,8 +206,8 @@ const SymptomsInput = () => {
                                     onChange={handleChange}
                                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F6B5C] disabled:bg-gray-100 bg-white"
                                 >
-                                    <option value="">Pilih kategori</option>
-                                    {categories.map((c) => (
+                                    <option value="">Pilih Tipe</option>
+                                    {types.map((c) => (
                                         <option key={c.id} value={c.id}>
                                             {c.name}
                                         </option>
@@ -267,7 +267,7 @@ const SymptomsInput = () => {
                             <tr>
                                 <th className="py-2 pr-4">Code</th>
                                 <th className="py-2 pr-4">Gejala</th>
-                                <th className="py-2 pr-4">Kategori</th>
+                                <th className="py-2 pr-4">Tipe</th>
                                 <th className="py-2 pr-4">CF Expert</th>
                                 <th className="py-2 text-right">Aksi</th>
                             </tr>
@@ -278,10 +278,8 @@ const SymptomsInput = () => {
                                     <td className="py-2 pr-4 font-medium">{s.code}</td>
                                     <td className="py-2 pr-4">{s.name}</td>
                                     <td className="py-2 pr-4">
-                                        <span
-                                            className={`rounded-full px-3 py-1 text-xs font-medium ${badgeClass(categoryById[s.categoryId])}`}
-                                        >
-                                                {categoryById[s.categoryId] ?? "-"}
+                                        <span className={`rounded-full px-3 py-1 text-xs font-medium ${badgeClass(typeById[s.typeId])}`}>
+    {                                   typeById[s.typeId] ?? "-"}
                                             </span>
                                     </td>
                                     <td className="py-2 pr-4">{s.cfExpert}</td>
