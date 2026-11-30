@@ -2,8 +2,8 @@ import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/db.jsx";
 
-const CF_OPTIONS = [0.4, 0.6, 0.8, 1.0];
-const emptyForm = { code: "", name: "", categoryId: "", cfExpert: "" };
+const CF_OPTIONS = [-1.0, -0.8, -0.6, -0.4, 0.0, 0.4, 0.6, 0.8, 1.0];
+const emptyForm = { code: "", name: "", typeId: "", cfExpert: "" };
 
 const badgeClass = (name) =>
     name === "Abnormal"
@@ -55,6 +55,21 @@ const SymptomsInput = () => {
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+    const handleDelete = async (symptom) => {
+        const ok = window.confirm(
+            `Hapus gejala ${symptom.code}?\n\n${symptom.name}\n\nRiwayat diagnosis lama tidak ikut terhapus.`
+        );
+        if (!ok) return;
+
+        try {
+            await db.symptoms.delete(symptom.code);
+            if (editingCode === symptom.code) resetForm();
+        } catch (err) {
+            console.error("Delete symptom failed:", err);
+            setError("Gagal menghapus gejala.");
+        }
+    };
+
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
@@ -73,7 +88,7 @@ const SymptomsInput = () => {
             return;
         }
         if (!CF_OPTIONS.includes(cfExpert)) {
-            setError("Pilih value diantara (0.4, 0.6, 0.8 or 1.0)");
+            setError("Pilih nilai ");
             return;
         }
 
@@ -91,7 +106,7 @@ const SymptomsInput = () => {
             resetForm();
         } catch (err) {
             console.error("Save symptom failed:", err);
-            setError("Gagal menyimpan. Buka console browser untuk melihat penyebabnya.");
+            setError("Gagal menyimpan.");
         }
     };
 
@@ -128,11 +143,8 @@ const SymptomsInput = () => {
                 <div className="max-w-9xl mx-auto space-y-6">
 
                     <div className="bg-white shadow-md rounded-xl p-6">
-                        <h2 className="text-xl font-bold text-gray-800">Tipe</h2>
-                        <p className="text-sm text-gray-500 mt-1 mb-4">
-                            Tipe menunjukkan arah sebuah gejala, misalnya Normal atau Abnormal.
-                            Pilih salah satunya saat menambah gejala.
-                        </p>
+                        <h2 className="text-xl font-bold text-gray-800 mb-4">Tipe</h2>
+
 
                         <form onSubmit={handleAddCategory} className="flex gap-3">
                             <input
@@ -140,7 +152,7 @@ const SymptomsInput = () => {
                                 name="categoryName"
                                 value={typeName}
                                 onChange={(e) => setCTypeName(e.target.value)}
-                                placeholder="Nama kategori"
+                                placeholder="Nama Tipe"
                                 className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F6B5C] disabled:bg-gray-100"
                             />
                             <button
@@ -201,8 +213,8 @@ const SymptomsInput = () => {
                                     Tipe
                                 </label>
                                 <select
-                                    name="categoryId"
-                                    value={form.categoryId}
+                                    name="typeId"
+                                    value={form.typeId}
                                     onChange={handleChange}
                                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F6B5C] disabled:bg-gray-100 bg-white"
                                 >
@@ -217,7 +229,7 @@ const SymptomsInput = () => {
 
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">
-                                    CF Expert
+                                    CF Pakar
                                 </label>
                                 <select
                                     name="cfExpert"
@@ -225,7 +237,7 @@ const SymptomsInput = () => {
                                     onChange={handleChange}
                                     className="w-full border border-gray-300 rounded-md px-3 py-2 focus:outline-none focus:ring-2 focus:ring-[#1F6B5C] disabled:bg-gray-100 bg-white"
                                 >
-                                    <option value="">Select value</option>
+                                    <option value="">Pilih Nilai</option>
                                     {CF_OPTIONS.map((v) => (
                                         <option key={v} value={v}>
                                             {v.toFixed(1)}
@@ -260,16 +272,16 @@ const SymptomsInput = () => {
 
 
                     <div className="bg-white shadow-md rounded-xl p-6 overflow-x-auto">
-                        <h2 className="text-xl font-bold text-gray-800 mb-4">Symptoms</h2>
+                        <h2 className="text-xl font-bold text-gray-800 mb-4">Gejala</h2>
 
                         <table className="w-full text-sm text-left">
                             <thead className="text-gray-600 border-b ">
                             <tr>
                                 <th className="py-2 pr-4">Code</th>
-                                <th className="py-2 pr-4">Gejala</th>
+                                <th className="py-2 pr-4">Pertanyaan</th>
                                 <th className="py-2 pr-4">Tipe</th>
-                                <th className="py-2 pr-4">CF Expert</th>
-                                <th className="py-2 text-right">Aksi</th>
+                                <th className="py-2 pr-4">CF Pakar</th>
+                                <th className="py-2 text-right">Tambah atau Hapus</th>
                             </tr>
                             </thead>
                             <tbody>
@@ -279,16 +291,22 @@ const SymptomsInput = () => {
                                     <td className="py-2 pr-4">{s.name}</td>
                                     <td className="py-2 pr-4">
                                         <span className={`rounded-full px-3 py-1 text-xs font-medium ${badgeClass(typeById[s.typeId])}`}>
-    {                                   typeById[s.typeId] ?? "-"}
-                                            </span>
+                                            {typeById[s.typeId] ?? "-"}
+                                        </span>
                                     </td>
                                     <td className="py-2 pr-4">{s.cfExpert}</td>
-                                    <td className="py-2 text-right">
+                                    <td className="py-2 text-right whitespace-nowrap">
                                         <button
                                             onClick={() => handleEdit(s)}
                                             className="t-4 text-sm text-white p-3 bg-[#1F6B5C] hover:bg-[#195A4D] rounded-xl font-medium"
                                         >
                                             Edit
+                                        </button>
+                                        <button
+                                            onClick={() => handleDelete(s)}
+                                            className="ml-2 text-sm text-white p-3 bg-red-600 hover:bg-red-700 rounded-xl font-medium"
+                                        >
+                                            Hapus
                                         </button>
                                     </td>
                                 </tr>
