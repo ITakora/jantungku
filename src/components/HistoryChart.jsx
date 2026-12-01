@@ -27,7 +27,7 @@ const timeLabel = (timestamp) =>
     new Date(timestamp).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
 
 const verdict = (signed) =>
-    signed > 0 ? "terdiagnosis" : signed < 0 ? "tidak terdiagnosis" : "tidak ada indikasi";
+    signed > 0 ? "Jantung Abnormal" : signed < 0 ? "Jantung Normal" : "tidak ada indikasi";
 
 
 const ChartTooltip = ({ active, payload }) => {
@@ -103,11 +103,11 @@ const HistoryChart = ({ history }) => {
             <div className="flex justify-center gap-6 mt-2 text-sm text-gray-600">
                 <span className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-sm" style={{ background: DISEASE_COLOR }} />
-                    Terdiagnosis
+                    Jantung Abnormal
                 </span>
                 <span className="flex items-center gap-2">
                     <span className="w-3 h-3 rounded-sm" style={{ background: HEALTHY_COLOR }} />
-                    Tidak terdiagnosis
+                    Jantung Normal
                 </span>
             </div>
         </>

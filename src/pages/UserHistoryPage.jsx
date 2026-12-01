@@ -19,7 +19,7 @@ const UserHistoryPage = () => {
         });
 
     const verdict = (result) =>
-        result > 0 ? "Terdiagnosis" : result < 0 ? "Tidak terdiagnosis" : "Tidak ada indikasi";
+        result > 0 ? "Jantung Abnromal" : result < 0 ? "Jantung Normal" : "Tidak ada indikasi";
 
     const levelLabel = (value) =>
         CF_LEVELS.find((level) => Number(level.value) === value)?.label ?? value;
