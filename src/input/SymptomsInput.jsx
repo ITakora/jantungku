@@ -2,8 +2,13 @@ import { useState } from "react";
 import { useLiveQuery } from "dexie-react-hooks";
 import { db } from "../db/db.jsx";
 
+// Ini form input admin
+
+
 const CF_OPTIONS = [-1.0, -0.8, -0.6, -0.4, 0.0, 0.4, 0.6, 0.8, 1.0];
+//buat place holder form kosong
 const emptyForm = { code: "", name: "", typeId: "", cfExpert: "" };
+
 
 const badgeClass = (name) =>
     name === "Abnormal"
@@ -14,6 +19,7 @@ const badgeClass = (name) =>
 
 const SymptomsInput = () => {
 
+    // ngambil data dari database
     const symptoms = useLiveQuery(() => db.symptoms.orderBy("code").toArray());
     const types = useLiveQuery(() => db.types.toArray());
 
@@ -31,18 +37,21 @@ const SymptomsInput = () => {
     const typeById = Object.fromEntries(types.map((c) => [c.id, c.name]));
 
 
-
+    // handle valaue yang ada di form
     const handleChange = (e) => {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
     };
 
+    // handle reset form abis di submit
     const resetForm = () => {
         setForm(emptyForm);
         setEditingCode(null);
         setError("");
     };
 
+
+    // handle buat edit gejala
     const handleEdit = (symptom) => {
         setEditingCode(symptom.code);
         setForm({
@@ -55,6 +64,8 @@ const SymptomsInput = () => {
         window.scrollTo({ top: 0, behavior: "smooth" });
     };
 
+
+    // handle delete gejala
     const handleDelete = async (symptom) => {
         const ok = window.confirm(
             `Hapus gejala ${symptom.code}?\n\n${symptom.name}\n\nRiwayat diagnosis lama tidak ikut terhapus.`
@@ -70,6 +81,8 @@ const SymptomsInput = () => {
         }
     };
 
+
+    // submit gejala ke dalam database
     const handleSubmit = async (e) => {
         e.preventDefault();
         setError("");
@@ -111,7 +124,7 @@ const SymptomsInput = () => {
     };
 
 
-
+    // nambahin kategori ke dalam database
     const handleAddCategory = async (e) => {
         e.preventDefault();
         setTypeError("");
@@ -145,7 +158,7 @@ const SymptomsInput = () => {
                     <div className="bg-white shadow-md rounded-xl p-6">
                         <h2 className="text-xl font-bold text-gray-800 mb-4">Tipe</h2>
 
-
+                        {/*Form buat nambahin category*/}
                         <form onSubmit={handleAddCategory} className="flex gap-3">
                             <input
                                 type="text"
@@ -174,7 +187,7 @@ const SymptomsInput = () => {
                         <h2 className="text-xl font-bold text-gray-800 mb-4">
                             {editingCode ? `Edit Gejala (${editingCode})` : "Tambah Gejala"}
                         </h2>
-
+                        {/*form buat namabahin gejala*/}
                         <form
                             onSubmit={handleSubmit}
                             className="grid gap-4 sm:grid-cols-[1fr_3fr_1.5fr_1fr]"
@@ -273,7 +286,7 @@ const SymptomsInput = () => {
 
                     <div className="bg-white shadow-md rounded-xl p-6 overflow-x-auto">
                         <h2 className="text-xl font-bold text-gray-800 mb-4">Gejala</h2>
-
+                        {/*  Table  */}
                         <table className="w-full text-sm text-left">
                             <thead className="text-gray-600 border-b ">
                             <tr>

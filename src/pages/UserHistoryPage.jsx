@@ -46,7 +46,6 @@ const UserHistoryPage = () => {
             <div className="min-h-screen bg-[#E4EBE8] pt-10 pb-16">
                 <h1 className="font-bold ml-20 mt-10 text-2xl">Riwayat Diagnosis</h1>
 
-                {!history && <p className="ml-20 mt-7 text-gray-500">Memuat riwayat...</p>}
 
                 {history?.length === 0 && (
                     <div className="rounded-lg bg-white p-7 shadow-md mx-10 mt-7 text-center">
