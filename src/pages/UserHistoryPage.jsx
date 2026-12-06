@@ -101,9 +101,7 @@ const UserHistoryPage = () => {
                                         <tr className="text-left text-gray-500">
                                             <th className="py-1 font-medium">Gejala</th>
                                             <th className="py-1 font-medium">Jawabanmu</th>
-                                            <th className="py-1 font-medium text-right">
-                                                Bobot pakar
-                                            </th>
+
                                         </tr>
                                         </thead>
                                         <tbody>
@@ -113,16 +111,10 @@ const UserHistoryPage = () => {
                                                 className="border-t border-gray-100"
                                             >
                                                 <td className="py-2 text-gray-800">
-                                                        <span className="text-gray-400 mr-2">
-                                                            {input.code}
-                                                        </span>
                                                     {input.name}
                                                 </td>
                                                 <td className="py-2 text-gray-700">
-                                                    {levelLabel(input.cfUser)} ({input.cfUser})
-                                                </td>
-                                                <td className="py-2 text-gray-700 text-right">
-                                                    {input.cfExpert}
+                                                    {levelLabel(input.cfUser)}
                                                 </td>
                                             </tr>
                                         ))}
