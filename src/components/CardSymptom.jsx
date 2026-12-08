@@ -19,7 +19,7 @@ const CardSymptom = ({ symptom, value, onChange }) => {
                 </option>
                 {CF_LEVELS.map((level) => (
                     <option key={level.value} value={level.value}>
-                        {level.label} ({level.value})
+                        {level.label}
                     </option>
                 ))}
             </select>

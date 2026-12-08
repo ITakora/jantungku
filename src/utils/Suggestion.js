@@ -1,28 +1,31 @@
-// menagmbil suggestion berdasarkan gejala user
+// Mengambil suggestion berdasarkan kondisi / rentang gejala yang dipilih user
 
-// minimal cf pada setiap gejala (jika ingin memunculkan suggest)
+// Minimal cf pada setiap gejala (jika ingin memunculkan suggest)
 export const MIN_CF = 0.4;
 
-// maximal suggest yang ditampilkan
+// Maksimal suggest yang ditampilkan
 export const MAX_TIPS = 3;
 
 export const SUGGESTIONS = {
-    D01: "Kurangi garam dan makanan olahan, serta rutin cek tekanan darah.",
-    D02: "Kurangi gorengan dan makanan berlemak, perbanyak sayur, buah, dan ikan.",
-    D03: "Mulai olahraga ringan secara bertahap dan periksakan detak jantungmu ke dokter.",
-    D04: "Hentikan aktivitas saat nyeri dada muncul, periksakan ke dokter, dan segera ke IGD jika nyeri tidak mereda.",
-    D05: "Batasi minuman manis dan karbohidrat olahan, serta periksa gula darah secara berkala.",
-    D06: "Periksakan hasil EKG-mu ke dokter jantung.",
-    D07: "Lakukan olahraga ringan secara bertahap dan periksakan detak jantung maksimalmu.",
-    D08: "Konsultasikan hasil EKG istirahatmu ke dokter.",
+    EA_Y: "Hentikan aktivitas saat nyeri dada muncul, periksakan ke dokter, dan segera ke IGD jika nyeri tidak mereda.",
+    CHOL_LE_105: "Konsultasikan kadar kolesterol yang sangat rendah ke dokter dan jaga asupan nutrisi seimbang.",
+    CHOL_106_125: "Pantau kadar kolesterol secara berkala dan diskusikan hasilnya dengan tenaga medis.",
+    CHOL_126_171: "Pertahankan pola makan sehat dan periksa kadar kolesterol secara rutin.",
+    CHOL_172_243: "Kurangi gorengan serta makanan tinggi lemak jenuh, perbanyak sayur, buah, dan serat.",
+    CHOL_244_480: "Batasi makanan tinggi kolesterol dan lemak jenuh, tingkatkan aktivitas fisik ringan, serta periksakan ke dokter.",
+    HR_LE_80: "Perhatikan respons detak jantung saat beraktivitas dan konsultasikan ke dokter bila disertai keluhan.",
+    HR_81_110: "Lakukan olahraga ringan secara bertahap dan pantau respons detak jantung Anda.",
+    HR_GT_110: "Sesuaikan intensitas latihan fisik dengan kondisi tubuh dan konsultasikan bila detak jantung terasa terlalu cepat.",
+    BP_LE_115: "Cukupi asupan cairan dan perhatikan gejala pusing atau lemas saat beraktivitas.",
+    BP_116_137: "Kurangi konsumsi garam berlebih dan pantau tekanan darah secara berkala.",
+    BP_GT_137: "Kurangi garam dan makanan olahan, kelola stres, serta rutin cek tekanan darah ke dokter.",
 };
 
-// mengambil input user dan memfilter untuk mencari gejala mana yang paling besar cfnya
-export function getSuggestion(inputs) {
-    return   inputs
-        .filter((item) => item.cfUser >= MIN_CF && SUGGESTIONS[item.code])
-        .sort((a, b) => b.cfUser * b.cfExpert - a.cfUser * a.cfExpert)
+// Mengambil input user dan memfilter untuk mencari kondisi mana yang paling besar cfUser-nya
+export function getSuggestion(inputs = []) {
+    return inputs
+        .filter((item) => Number(item.cfUser ?? 0) >= MIN_CF && SUGGESTIONS[item.code])
+        .sort((a, b) => Number(b.cfUser ?? 0) - Number(a.cfUser ?? 0))
         .slice(0, MAX_TIPS)
         .map((item) => SUGGESTIONS[item.code]);
-
 }

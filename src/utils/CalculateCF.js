@@ -13,10 +13,21 @@ export const CF_LEVELS = [
     { label: 'Sudah Pasti', value: 1.0 },
 ];
 
+// Keyakinan untuk kondisi EA_N (tidak nyeri dada) ketika pengguna secara eksplisit
+// menjawab "Tidak" (0) pada pertanyaan EA_Y. Mengikuti Tabel 5.3 laporan:
+// Exercise Angina (False) = Probably (0.6). Ubah nilai ini jika ingin lebih/kurang yakin.
+export const EA_NO_DEFAULT_CF = 0.6;
+
+const isAnswered = (value) => value !== undefined && value !== null && value !== '';
+
 function getConditionCF(code, userAnswers) {
     if (code === 'EA_N') {
-        const eaY = Number(userAnswers['EA_Y'] ?? 0);
-        return eaY === 0 ? 0 : -eaY;
+        const raw = userAnswers['EA_Y'];
+        if (!isAnswered(raw)) return 0; // belum dijawab -> tidak ada bukti
+
+        const eaY = Number(raw);
+        if (eaY === 0) return EA_NO_DEFAULT_CF; // menjawab "Tidak"
+        return -eaY; // negatif (menyangkal EA_Y) -> positif untuk EA_N; positif -> negatif (rule tidak aktif)
     }
     return Number(userAnswers[code] ?? 0);
 }
@@ -38,8 +49,8 @@ export function combineCFList(cfList = []) {
 }
 
 // Perhitungan CF per rule:
-// - Kondisi AND mengambil nilai keyakinan terkecil (min)
-// - Dikalikan dengan bobot rule (rule.cfRule)
+// - Kondisi AND mengambil nilai keyakinan terkecil (MinCFei) dari input user
+// - Dikalikan dengan CF Pakar rule (rule.cfExpert, kolom "CF Pakar" di laporan)
 // - Digabungkan per tipe (Normal vs Abnormal) menggunakan combineCFList
 export function calculateTreeCF(rules = [], userAnswers = {}) {
     const normalRuleCFs = [];
@@ -47,24 +58,27 @@ export function calculateTreeCF(rules = [], userAnswers = {}) {
     const matchedRules = [];
 
     for (const rule of rules) {
+        if (!rule.conditions?.length) continue;
+
         const conditionValues = rule.conditions.map((code) => getConditionCF(code, userAnswers));
         const minCfUser = Math.min(...conditionValues);
 
         if (minCfUser > 0) {
-            const cfRule = minCfUser * Number(rule.cfRule ?? rule.cfExpert ?? 0);
+            const cfExpert = Number(rule.cfExpert ?? 0);
+            const cfCalculated = minCfUser * cfExpert;
 
             matchedRules.push({
                 code: rule.code,
                 typeId: rule.typeId,
                 minCfUser,
-                cfRule: Number(rule.cfRule ?? rule.cfExpert ?? 0),
-                cfCalculated: cfRule,
+                cfExpert,
+                cfCalculated,
             });
 
             if (rule.typeId === NORMAL_ID) {
-                normalRuleCFs.push(cfRule);
+                normalRuleCFs.push(cfCalculated);
             } else if (rule.typeId === ABNORMAL_ID) {
-                abnormalRuleCFs.push(cfRule);
+                abnormalRuleCFs.push(cfCalculated);
             }
         }
     }
@@ -72,15 +86,21 @@ export function calculateTreeCF(rules = [], userAnswers = {}) {
     const normalCF = combineCFList(normalRuleCFs);
     const abnormalCF = combineCFList(abnormalRuleCFs);
 
-    const isAbnormal = abnormalCF >= normalCF;
-    const dominantCF = isAbnormal ? abnormalCF : normalCF;
+    const hasMatch = matchedRules.length > 0;
+    // Jika seri (dan ada rule yang cocok), dipilih Abnormal sebagai sikap konservatif.
+    const isAbnormal = hasMatch && abnormalCF >= normalCF;
+    const dominantCF = hasMatch ? (isAbnormal ? abnormalCF : normalCF) : 0;
+
+    let label = 'Tidak dapat ditentukan';
+    if (hasMatch) label = isAbnormal ? 'Jantung Abnormal' : 'Jantung Normal';
 
     return {
         normal: normalCF,
         abnormal: abnormalCF,
         dominantCF,
-        label: isAbnormal ? 'Jantung Abnormal' : 'Jantung Normal',
+        label,
         isAbnormal,
+        hasMatch,
         matchedRules,
     };
 }
