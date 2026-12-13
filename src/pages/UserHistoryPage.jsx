@@ -1,38 +1,29 @@
-import {getUser} from "../utils/SaveSession.js";
-import {useLiveQuery} from "dexie-react-hooks";
-import {db} from "../db/db.jsx";
+import { getUser } from "../utils/SaveSession.js";
+import { useLiveQuery } from "dexie-react-hooks";
+import { db } from "../db/db.jsx";
 import DashboardNavbar from "../components/DashboardNavbar.jsx";
-import {Link} from "react-router";
+import { Link } from "react-router";
 import HistoryChart from "../components/HistoryChart.jsx";
-import {CF_LEVELS, toPercent} from "../utils/CalculateCF.js";
+import { CF_LEVELS, toPercent } from "../utils/CalculateCF.js";
 
 const UserHistoryPage = () => {
-
-    // mengambil session user
     const user = getUser();
 
-    // membuat format tanggal agar mudah dibaca
     const formatDate = (timestamp) =>
         new Date(timestamp).toLocaleString("id-ID", {
             dateStyle: "medium",
             timeStyle: "short",
         });
 
-    const verdict = (result) =>
-        result > 0 ? "Jantung Abnromal" : result < 0 ? "Jantung Normal" : "Tidak ada indikasi";
-
     const levelLabel = (value) =>
         CF_LEVELS.find((level) => Number(level.value) === value)?.label ?? value;
 
-    // mengambil data dari database agar digunakan di dalam website
     const history = useLiveQuery(async () => {
         if (!user) return [];
         const rows = await db.diagnoses.where("userId").equals(user.id).toArray();
         return rows.sort((a, b) => b.createdAt - a.createdAt);
     }, [user?.id]);
 
-
-    // menghapus diagnosis berdasarkan id yang diterima function
     const handleDelete = async (id) => {
         if (window.confirm("Hapus riwayat diagnosis ini?")) {
             await db.diagnoses.delete(id);
@@ -45,7 +36,6 @@ const UserHistoryPage = () => {
 
             <div className="min-h-screen bg-[#E4EBE8] pt-10 pb-16">
                 <h1 className="font-bold ml-20 mt-10 text-2xl">Riwayat Diagnosis</h1>
-
 
                 {history?.length === 0 && (
                     <div className="rounded-lg bg-white p-7 shadow-md mx-10 mt-7 text-center">
@@ -61,13 +51,10 @@ const UserHistoryPage = () => {
 
                 {history?.length > 0 && (
                     <>
-
                         <div className="rounded-lg bg-white p-7 shadow-md mx-10 mt-7">
                             <h2 className="font-medium ml-5 mb-5">Grafik hasil diagnosis</h2>
-
                             <HistoryChart history={history} />
                         </div>
-
 
                         {history.map((item) => (
                             <details
@@ -80,14 +67,15 @@ const UserHistoryPage = () => {
                                             {formatDate(item.createdAt)}
                                         </p>
                                         <p className="text-xl font-bold text-[#1F6B5C]">
-                                            {toPercent(Math.abs(item.result))}%{" "}
+                                            {toPercent(item.result)}%{" "}
                                             <span className="text-base font-medium text-gray-700">
-                                                {verdict(item.result)}
+                                                {/* Menggunakan label yang disimpan dari database (Jantung Normal / Jantung Abnormal) */}
+                                                {item.label}
                                             </span>
                                         </p>
                                     </div>
                                     <span className="mr-5 text-sm text-gray-400 group-open:hidden">
-                                        Lihat jawaban
+                                        Lihat detail
                                     </span>
                                     <span className="mr-5 text-sm text-gray-400 hidden group-open:inline">
                                         Tutup
@@ -95,12 +83,20 @@ const UserHistoryPage = () => {
                                 </summary>
 
                                 <div className="px-7 pb-7 border-t border-gray-100">
+
+                                    {/* Menampilkan rincian Normal vs Abnormal (jika datanya ada) */}
+                                    {item.normalCF !== undefined && item.abnormalCF !== undefined && (
+                                        <div className="flex gap-6 text-sm mt-4 ml-5 text-gray-600">
+                                            <span>Normal: <strong>{toPercent(item.normalCF)}%</strong></span>
+                                            <span>Abnormal: <strong>{toPercent(item.abnormalCF)}%</strong></span>
+                                        </div>
+                                    )}
+
                                     <table className="w-full text-sm mt-4">
                                         <thead>
                                         <tr className="text-left text-gray-500">
-                                            <th className="py-1 font-medium">Gejala</th>
+                                            <th className="py-1 font-medium">Gejala / Pertanyaan</th>
                                             <th className="py-1 font-medium">Jawabanmu</th>
-
                                         </tr>
                                         </thead>
                                         <tbody>
@@ -132,10 +128,8 @@ const UserHistoryPage = () => {
                     </>
                 )}
             </div>
+        </>
+    );
+};
 
-        </>)
-
-}
-
-
-export default UserHistoryPage
+export default UserHistoryPage;

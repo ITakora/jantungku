@@ -20,6 +20,60 @@ export const EA_NO_DEFAULT_CF = 0.6;
 
 const isAnswered = (value) => value !== undefined && value !== null && value !== '';
 
+function mapAnswersToGcodes(userAnswers) {
+    const g = {};
+    for (let i = 1; i <= 21; i++) g[`G${i.toString().padStart(2, '0')}`] = 0;
+
+    // 1. Exercise Angina
+    const ea = Number(userAnswers['Q_EA'] ?? 0);
+    if (ea > 0) g['G02'] = ea;
+    if (ea < 0) g['G01'] = -ea;
+
+    // 2. Cholesterol
+    const c1 = Number(userAnswers['Q_CHOL_1'] ?? 0); // <=105
+    const c2 = Number(userAnswers['Q_CHOL_2'] ?? 0); // 106-125
+    const c3 = Number(userAnswers['Q_CHOL_3'] ?? 0); // 126-171
+    const c4 = Number(userAnswers['Q_CHOL_4'] ?? 0); // 172-243
+    const c5 = Number(userAnswers['Q_CHOL_5'] ?? 0); // 244-410
+    const c6 = Number(userAnswers['Q_CHOL_6'] ?? 0); // >410
+
+    if (c1 > 0) { g['G03'] = c1; }
+    g['G04'] = Math.max(g['G04'], c1, c2);
+    g['G05'] = Math.max(g['G05'], c2, c3);
+    g['G06'] = Math.max(g['G06'], c3, c4, c5);
+    if (c4 > 0) { g['G07'] = c4; }
+    g['G08'] = Math.max(g['G08'], c4, c5, c6);
+    g['G09'] = Math.max(g['G09'], c1, c2, c3, c4);
+    g['G10'] = Math.max(g['G10'], c5, c6);
+    if (c6 > 0) { g['G11'] = c6; }
+
+    // 3. Max HR
+    const hr1 = Number(userAnswers['Q_HR_1'] ?? 0); // <=80
+    const hr2 = Number(userAnswers['Q_HR_2'] ?? 0); // 81-110
+    const hr3 = Number(userAnswers['Q_HR_3'] ?? 0); // >110
+
+    if (hr1 > 0) { g['G12'] = hr1; }
+    g['G13'] = Math.max(g['G13'], hr2, hr3); // <--- INI KUNCI PERBAIKANNYA
+    if (hr2 > 0) { g['G14'] = hr2; }
+    if (hr3 > 0) { g['G15'] = hr3; }
+
+    // 4. Resting BP
+    const bp1 = Number(userAnswers['Q_BP_1'] ?? 0); // <=107
+    const bp2 = Number(userAnswers['Q_BP_2'] ?? 0); // 108-115
+    const bp3 = Number(userAnswers['Q_BP_3'] ?? 0); // 116-137
+    const bp4 = Number(userAnswers['Q_BP_4'] ?? 0); // 138-175
+    const bp5 = Number(userAnswers['Q_BP_5'] ?? 0); // >175
+
+    if (bp1 > 0) { g['G16'] = bp1; }
+    g['G17'] = Math.max(g['G17'], bp2, bp3, bp4, bp5);
+    g['G18'] = Math.max(g['G18'], bp1, bp2);
+    if (bp3 > 0) { g['G19'] = bp3; }
+    if (bp4 > 0) { g['G20'] = bp4; }
+    if (bp5 > 0) { g['G21'] = bp5; }
+
+    return g;
+}
+
 function getConditionCF(code, userAnswers) {
     if (code === 'EA_N') {
         const raw = userAnswers['EA_Y'];
@@ -53,6 +107,8 @@ export function combineCFList(cfList = []) {
 // - Dikalikan dengan CF Pakar rule (rule.cfExpert, kolom "CF Pakar" di laporan)
 // - Digabungkan per tipe (Normal vs Abnormal) menggunakan combineCFList
 export function calculateTreeCF(rules = [], userAnswers = {}) {
+    const gcodes = mapAnswersToGcodes(userAnswers);
+
     const normalRuleCFs = [];
     const abnormalRuleCFs = [];
     const matchedRules = [];
@@ -60,9 +116,10 @@ export function calculateTreeCF(rules = [], userAnswers = {}) {
     for (const rule of rules) {
         if (!rule.conditions?.length) continue;
 
-        const conditionValues = rule.conditions.map((code) => getConditionCF(code, userAnswers));
+        const conditionValues = rule.conditions.map((code) => gcodes[code] ?? 0);
         const minCfUser = Math.min(...conditionValues);
 
+        // Rule hanya dihitung jika Min CF Evidence > 0 (sesuai laporan)
         if (minCfUser > 0) {
             const cfExpert = Number(rule.cfExpert ?? 0);
             const cfCalculated = minCfUser * cfExpert;
@@ -87,7 +144,6 @@ export function calculateTreeCF(rules = [], userAnswers = {}) {
     const abnormalCF = combineCFList(abnormalRuleCFs);
 
     const hasMatch = matchedRules.length > 0;
-    // Jika seri (dan ada rule yang cocok), dipilih Abnormal sebagai sikap konservatif.
     const isAbnormal = hasMatch && abnormalCF >= normalCF;
     const dominantCF = hasMatch ? (isAbnormal ? abnormalCF : normalCF) : 0;
 
